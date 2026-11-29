@@ -324,7 +324,7 @@ function chatPaint(){if(tab!="chat")return;const c=document.getElementById("chat
 const tm=d=>new Date(d).toLocaleTimeString(L=="ar"?"ar-AE":"en-GB",{hour:"2-digit",minute:"2-digit"});
 function chatPaintList(){const c=document.getElementById("chat");if(!c)return;
  const ppl=[...CH.dir].sort((a,b)=>(CH.on.has(b.id)-CH.on.has(a.id))||a.name.localeCompare(b.name));const nOn=ppl.filter(u=>CH.on.has(u.id)).length;
- let h=`<h2>💬 ${t("chat")}</h2>`+(ME.role=="student"?`<p class="small">${t("chStu")}</p>`:`<button class="btn y" onclick="CH.pick=true;CH.sel=new Set();chatPaint()">＋ ${t("chNewG")}</button>`);
+ let h=`<h2>💬 ${t("chat")}</h2>`+`<button class="btn y" onclick="CH.pick=true;CH.sel=new Set();chatPaint()">＋ ${t("chNewG")}</button>`;
  h+=`<h3>${t("chRooms")}</h3>`+CH.rooms.map(r=>`<div class="card" style="cursor:pointer" onclick="chatOpen('${r.room_id}')"><b>${r.kind=="dm"?`<span class="dot${CH.on.has(r.other_id)?" on":""}"></span>`:"👥 "}${esc(r.name||"-")}</b>${r.unread?` <span class="bdg">${r.unread}</span>`:""}<small style="float:inline-end">${r.last_at?tm(r.last_at):""}</small><br><small>${r.last_audio?"🎤 "+t("chVoice"):esc((r.last_body||"").slice(0,70))}</small></div>`).join("")+(CH.rooms.length?"":`<p><small>${t("nothing")}</small></p>`);
  h+=`<h3>${t("chPeople")} · <small>${nOn} ${t("chOnline")}</small></h3><div class="card">`+ppl.map(u=>`<div class="lesson" style="cursor:pointer" onclick="chatDM('${u.id}')"><span class="dot${CH.on.has(u.id)?" on":""}"></span><span style="flex:1"><b>${esc(u.name)}</b> <span class="tag">${t(u.role)}</span></span><small>${CH.on.has(u.id)?t("chOnline"):t("chOffline")}</small></div>`).join("")+(ppl.length?"":`<small>${t("chNoPeople")}</small>`)+`</div>`;
  c.innerHTML=h}
