@@ -289,7 +289,7 @@ async function vHome(){const hon=await q(sb.from("achievements").select("*").ord
   extra=`<div class="card"><h3>${t("marks")}</h3><div class="mark">${tot} / ${mx}</div><div class="bar"><i style="width:${pct}%"></i></div><small>${t("avg")}: ${mx?pct+"%":"-"}</small></div>`}
  const qk=(TABS[ME.role]||[]).filter(x=>!["home","settings"].includes(x[0])).slice(0,8);return `<div class="welcome"><div class="av">${esc((nm(ME)||"?").trim().charAt(0).toUpperCase())}</div><div><h3>👋 ${esc(nm(ME))}</h3><small>@${esc(ME.username)} · ${t(ME.role)}</small><br><button class="btn sm ghost" onclick="go('profile')">👤 ${t("profile")}</button></div></div><div class="quick">${qk.map(x=>`<button onclick="go('${x[0]}')"><span>${x[1]}</span>${t(x[0])}</button>`).join("")}</div>${installCard()}${extra}${hb}${nw}`}
 async function vSubjects(){
- if(sj){const tsr=await q(sb.from("teacher_subjects").select("teacher_id").eq("subj",sj));const tids=tsr.map(x=>x.teacher_id);const tc=tids.length?await q(sb.from("profiles").select("id,full_name,username").in("id",tids)):[];
+ if(sj){const tcr=await sb.rpc("subject_teachers",{p_subj:sj});const tc=tcr.data||[];
   return `<button class="back" onclick="sj=null;render()">${L=="ar"?"→":"←"} ${t("backL")}</button><div class="sub c${Math.max(0,SUBJ.indexOf(sj))%4}" style="min-height:110px"><span class="ic">${ICON[sj]}</span><b style="font-size:22px">${t(sj)}</b><small>${TOP[sj][L].length} ${t("lessons")} · ${t("free")}</small></div>
   <h2>${t("topics")}</h2><div class="card">${TOP[sj][L].map((x,i)=>`<div class="lesson"><i>${i+1}</i><span>${x}</span></div>`).join("")}</div>
   <h2>${t("teachers")}</h2>${tc.map(x=>`<div class="card">👤 ${esc(nm(x))}</div>`).join("")}${tc.length?"":`<p><small>${t("noTeach")}</small></p>`}
