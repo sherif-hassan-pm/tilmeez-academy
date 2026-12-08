@@ -440,6 +440,27 @@ async function showMan(id){const el=document.getElementById("att"+id);if(!el)ret
 async function markSess(id,u,st){const {error}=await sb.rpc("mark_session_attendance",{p_session:id,p_student:u,p_status:st});if(error)return alert(error.message);const el=document.getElementById("att"+id);el.dataset.o="";await showMan(id)}
 Object.assign(T.ar,{mType:"نوع الاجتماع",mApp:"داخل التطبيق",mExt:"رابط خارجي (Zoom / Meet ...)",badLink:"الرابط يجب أن يبدأ بـ https://",invT:"دعوة معلمين آخرين (اختياري)",manNote:"الحصص الخارجية: سجّل الحضور يدوياً",extTag:"رابط خارجي",invTn:"معلمون مدعوون"});
 Object.assign(T.en,{mType:"Meeting type",mApp:"Inside the app",mExt:"External link (Zoom / Meet ...)",badLink:"The link must start with https://",invT:"Invite other teachers (optional)",manNote:"External sessions: mark attendance manually",extTag:"External link",invTn:"Teachers invited"});
+let ALR={items:[],open:false,busy:false,ts:0};
+async function loadAlerts(){if(!ME||ALR.busy)return;ALR.busy=true;try{const it=[],today=dubDay(new Date().toISOString()),now=Date.now(),st=ME.role=="student";
+ if(st){const ls=await q(sb.rpc("my_live_sessions"));ls.filter(x=>dubDay(x.starts_at)==today&&new Date(x.starts_at).getTime()+(x.duration_min||45)*6e4>now).forEach(x=>it.push({i:"🎥",k:"live",h:t("aMeet"),x:(x.title||t(x.subj))+" · "+dub(x.starts_at,{timeStyle:"short"})}));
+  const as=await q(sb.from("assignments").select("id,title,due,audience,subj").limit(300)),mine=new Set((await q(sb.from("submissions").select("assignment_id").eq("student_id",ME.id))).map(r=>r.assignment_id));
+  as.filter(a=>!mine.has(a.id)&&!(a.audience&&a.audience.length==0)).forEach(a=>it.push({i:"📝",k:"asg",h:t("aAsg"),x:a.title+(a.due?" · "+t("due")+" "+a.due:"")+(a.due&&a.due<today?" ⏰":"")}))}
+ else{const ss=await q(sb.from("class_sessions").select("id,title,subj,starts_at,duration_min").gte("starts_at",new Date(now-864e5).toISOString()).lte("starts_at",new Date(now+2*864e5).toISOString()));
+  ss.filter(x=>dubDay(x.starts_at)==today&&new Date(x.starts_at).getTime()+(x.duration_min||45)*6e4>now).forEach(x=>it.push({i:"🎥",k:"sched",h:t("aMeet"),x:(x.title||t(x.subj))+" · "+dub(x.starts_at,{timeStyle:"short"})}));
+  const sm=await q(sb.from("submissions").select("id,assignment_id").is("marks",null).limit(200));if(sm.length)it.push({i:"✍️",k:"asg",h:t("aGrade"),x:sm.length+""});
+  const rq=await q(sb.from("requests").select("id").eq("status","pending"));if(rq.length)it.push({i:"📥",k:"reqs",h:t("aReq"),x:rq.length+""})}
+ if(typeof CH!=="undefined"&&CH.unread)it.push({i:"💬",k:"chat",h:t("aChat"),x:CH.unread+""});
+ ALR.items=it;ALR.ts=Date.now()}catch(e){console.error(e)}ALR.busy=false;drawBell()}
+function drawBell(){let b=document.getElementById("bell");const o=document.getElementById("out");if(!ME){if(b)b.remove();const p=document.getElementById("alrp");if(p)p.remove();return}
+ if(!b){b=document.createElement("button");b.id="bell";b.className="btn ghost sm";b.style.cssText="position:relative;margin-inline-end:4px";b.onclick=()=>{ALR.open=!ALR.open;drawBell()};o.parentNode.insertBefore(b,o)}
+ b.innerHTML="🔔"+(ALR.items.length?`<b class="bdg" style="position:absolute;top:-6px;inset-inline-end:-6px">${ALR.items.length}</b>`:"");
+ let p=document.getElementById("alrp");if(!ALR.open){if(p)p.remove();return}
+ if(!p){p=document.createElement("div");p.id="alrp";p.style.cssText="position:fixed;top:60px;inset-inline-end:10px;z-index:9999;width:min(340px,92vw);max-height:70vh;overflow:auto;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 30px #0003;padding:10px";document.body.appendChild(p)}
+ p.innerHTML=`<b>🔔 ${t("alerts")}</b>`+(ALR.items.length?ALR.items.map((a,i)=>`<div class="card" style="margin:6px 0;cursor:pointer" onclick="alrGo('${a.k}')"><b>${a.i} ${esc(a.h)}</b><br><small>${esc(a.x)}</small></div>`).join(""):`<p><small>${t("aNone")}</small></p>`)}
+function alrGo(k){ALR.open=false;drawBell();go(k)}
+setInterval(()=>{if(ME&&!document.hidden)loadAlerts()},120000);
+Object.assign(T.ar,{alerts:"التنبيهات",aMeet:"حصة اليوم",aAsg:"واجب لم يُسلَّم بعد",aGrade:"تسليمات بانتظار التصحيح",aReq:"طلبات حصص جديدة",aChat:"رسائل غير مقروءة",aNone:"لا توجد إجراءات معلّقة 🎉"});
+Object.assign(T.en,{alerts:"Alerts",aMeet:"Class today",aAsg:"Assignment not submitted yet",aGrade:"Submissions waiting for grading",aReq:"New class requests",aChat:"Unread messages",aNone:"Nothing pending 🎉"});
 /* ===== Meetings, dashboard, credentials ===== */
 const JAAS="vpaas-magic-cookie-8879f04fff0f403296414a85a41c490c";
 let MEET=null;
@@ -524,7 +545,7 @@ async function render(){const my=++rn;document.documentElement.lang=L;document.d
  if(!ME&&!["home","subjects","news","honor","account"].includes(tab))tab="home";
  const rl=ME?ME.role:"pub";const tabs=(ME?TABS[ME.role]:PUB).filter(([k])=>["home","settings","users","account"].includes(k)||MENU[rl+"|"+k]!==false);document.getElementById("nav").innerHTML=tabs.map(([k,i])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><span>${i}</span>${t(k)}</button>`).join("");
  let h;try{h=await view()}catch(e){console.error(e);h=`<p class="err">${esc(e.message)}</p>`}
- if(my!=rn)return;document.getElementById("app").innerHTML=h;if(ME){chatBoot();chatBadge()}}
+ if(my!=rn)return;document.getElementById("app").innerHTML=h;if(ME){chatBoot();chatBadge();if(Date.now()-ALR.ts>45000)loadAlerts();else drawBell()}else{ALR.ts=0;ALR.items=[];drawBell()}}
 
 Object.assign(T.ar,{pgMat:"المواد التعليمية",pgAsg:"الواجبات",search:"ابحث بالعنوان",openLink:"فتح الرابط",readMore:"عرض التفاصيل",startQz:"ابدأ الاختبار",stTodo:"مطلوب",stSub:"تم التسليم",stOk:"تم التقييم",sumTodo:"مطلوبة",sumSub:"مسلّمة",sumOk:"مقيّمة",overdue:"متأخر",dueToday:"اليوم",dueTom:"غدًا",dueIn:"بعد",days:"أيام",noMat:"لا توجد مواد هنا بعد",noAsg:"لا توجد واجبات هنا بعد",allT:"الكل",ptsLbl:"الدرجة"});
 Object.assign(T.en,{pgMat:"Learning materials",pgAsg:"Assignments",search:"Search by title",openLink:"Open link",readMore:"Show details",startQz:"Start quiz",stTodo:"To do",stSub:"Submitted",stOk:"Graded",sumTodo:"To do",sumSub:"Submitted",sumOk:"Graded",overdue:"Overdue",dueToday:"Due today",dueTom:"Due tomorrow",dueIn:"Due in",days:"days",noMat:"No materials here yet",noAsg:"No assignments here yet",allT:"All",ptsLbl:"Marks"});
@@ -552,7 +573,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due);let stt="";if(st){stt=min
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${esc(x.due||"-")}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2026.12.10-6";
+const APPV="2026.12.10-7";
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
 let UPDING=false;
 async function checkUpdate(){if(UPDING)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPV)return;
