@@ -581,7 +581,34 @@ const ITEMS={};
 function itemDoc(x,isA,key){const q=(x.quiz||[]).map((z,i)=>`<div class="q"><b>${i+1}. ${esc(z.q||"")}</b><ol type="A">${(z.options||[]).map((o,j)=>`<li${key&&key[i]===j?' style="font-weight:700;color:#0f766e"':""}>${esc(o)}${key&&key[i]===j?" ✔":""}</li>`).join("")}</ol></div>`).join("");
  const meta=isA?`<p>${esc(t(x.subj))} · ${t("due")}: ${esc(x.due||"-")} · ${t("maxm")}: ${x.max_marks}</p>`:`<p>${esc(t(x.subj))}</p>`;
  return `<!DOCTYPE html><html lang="${L}" dir="${L=="ar"?"rtl":"ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(x.title||"")}</title><style>body{font-family:system-ui,Tahoma,Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 14px;line-height:1.7;color:#0f172a}h1{color:#0f766e}.q{margin:14px 0;padding:10px;border:1px solid #e2e8f0;border-radius:10px}pre{white-space:pre-wrap;font-family:inherit}small{color:#64748b}@media print{.q{break-inside:avoid}}</style></head><body><h1>${esc(x.title||"")}</h1>${meta}${x.link?`<p><a href="${esc(x.link)}">${esc(x.link)}</a></p>`:""}<pre>${esc((isA?x.description:x.content)||"")}</pre>${q}<hr><small>Tilmeez Academy</small></body></html>`}
+async function htmlToPdf(inner,rtl){const W=794,PH=1123,M=40,P=PH-2*M,SC=2;
+ const css="font-family:Tahoma,Arial,'Noto Naskh Arabic','Noto Sans Arabic',system-ui,sans-serif;line-height:1.7;color:#0f172a;background:#fff;width:"+(W-2*M)+"px;padding:0 "+M+"px;direction:"+(rtl?"rtl":"ltr")+";text-align:"+(rtl?"right":"left")+";box-sizing:content-box";
+ const host=document.createElement("div");host.style.cssText="position:fixed;left:-99999px;top:0;"+css;host.innerHTML=inner;document.body.appendChild(host);
+ const H=Math.ceil(host.scrollHeight),hb=host.getBoundingClientRect().top;const blocks=[...host.children].map(e=>{const r=e.getBoundingClientRect();return{a:r.top-hb,b:r.bottom-hb}});
+ host.remove();
+ const el=document.createElement("div");el.setAttribute("xmlns","http://www.w3.org/1999/xhtml");el.setAttribute("style",css);el.innerHTML=inner;
+ const xml=new XMLSerializer().serializeToString(el);
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="100%" height="100%">'+xml+'</foreignObject></svg>';
+ const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error("render failed"));img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+ const pages=[];let s=0;while(s<H-1){let e=Math.min(H,s+P);if(e<H){const fit=blocks.filter(b=>b.b<=s+P&&b.b>s+20);if(fit.length)e=Math.max(...fit.map(b=>b.b))}pages.push([s,e]);s=e}
+ const jp=[];for(const [a,b] of pages){const c=document.createElement("canvas");c.width=W*SC;c.height=PH*SC;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,a,W,b-a,0,M*SC,W*SC,(b-a)*SC);const u=c.toDataURL("image/jpeg",0.9).split(",")[1];const bin=atob(u),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);jp.push({d:arr,w:c.width,h:c.height})}
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=d=>{const u=typeof d=="string"?enc.encode(d):d;parts.push(u);len+=u.length};const obj=(n,fn)=>{offs[n]=len;push(n+" 0 obj\n");fn();push("\nendobj\n")};
+ push("%PDF-1.4\n");const N=jp.length;
+ obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+ obj(2,()=>push("<< /Type /Pages /Count "+N+" /Kids ["+jp.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] >>"));
+ jp.forEach((j,i)=>{const p=3+i*3;
+  obj(p,()=>push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im"+i+" "+(p+1)+" 0 R >> >> /Contents "+(p+2)+" 0 R >>"));
+  obj(p+1,()=>{push("<< /Type /XObject /Subtype /Image /Width "+j.w+" /Height "+j.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+j.d.length+" >>\nstream\n");push(j.d);push("\nendstream")});
+  const cs="q 595 0 0 842 0 0 cm /Im"+i+" Do Q";obj(p+2,()=>push("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"))});
+ const xr=len,tot=3+N*3;push("xref\n0 "+tot+"\n0000000000 65535 f \n");for(let n=1;n<tot;n++)push(String(offs[n]).padStart(10,"0")+" 00000 n \n");push("trailer\n<< /Size "+tot+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");
+ return new Blob(parts,{type:"application/pdf"})}
+function itemInner(x,isA,key){const html=itemDoc(x,isA,key);const m=html.match(/<body>([\s\S]*)<\/body>/);const st=html.match(/<style>([\s\S]*?)<\/style>/);return "<style>"+(st?st[1]:"")+"</style>"+(m?m[1]:"")}
+async function itemPdf(id,isA){const x=ITEMS[id];if(!x)return;let key=null;if(isA&&x.quiz){const r=await sb.from("quiz_keys").select("answers").eq("assignment_id",x.id).maybeSingle();key=r.data&&r.data.answers}
+ const blob=await htmlToPdf(itemInner(x,isA,key),L=="ar");const name=(x.title||"item").replace(/[\\/:*?"<>|]+/g,"_").slice(0,80)+".pdf";
+ if(/; wv\)/.test(navigator.userAgent)){const path="teach/tmp/"+ME.id+"/"+x.id+".pdf";const {error}=await sb.storage.from("files").upload(path,blob,{upsert:true,contentType:"application/pdf"});if(error)throw error;const {data,error:e2}=await sb.storage.from("files").createSignedUrl(path,300,{download:true});if(e2)throw e2;location.href=data.signedUrl;return}
+ const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 async function itemGo(id,isA,dl){const x=ITEMS[id];if(!x)return;
+ if(dl&&!x.file_path)return act(()=>itemPdf(id,isA));
  const w=dl?null:window.open("","_blank");
  const fin=u=>{if(dl){const a=document.createElement("a");a.href=u;a.download="";document.body.appendChild(a);a.click();a.remove()}else if(w)w.location=u;else location=u};
  if(x.file_path){const {data,error}=await sb.storage.from("files").createSignedUrl(x.file_path,300,dl?{download:true}:undefined);if(error){if(w)w.close();return alert(error.message)}return fin(data.signedUrl)}
@@ -598,7 +625,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due);let stt="";if(st){stt=min
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${esc(x.due||"-")}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2026.12.10-10";
+const APPV="2026.12.10-11";
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
 let UPDING=false;
 async function checkUpdate(){if(UPDING)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPV)return;
