@@ -203,14 +203,14 @@ let DIP=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault(
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1);
 async function doInstall(){if(DIP){DIP.prompt();await DIP.userChoice;DIP=null;render()}}
+async function dlApk(){try{const r=await fetch("apk3.b64?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const b=atob((await r.text()).trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:"application/vnd.android.package-archive"}));const a=document.createElement("a");a.href=url;a.download="tilmeez-academy-1.2.apk";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}catch(e){alert(e.message)}}
 function installCard(){if(isStandalone()||/; wv\)/.test(navigator.userAgent))return"";
- const apk="2-tilmeez-academy.apk";
  return `<div class="card" style="border:2px solid var(--y)"><h3>📲 ${t("install")}</h3><small>${t("installTxt")}</small>
- <div style="margin-top:8px"><a class="btn y" href="${apk}" download>🤖 ${t("apkB")}</a>${DIP?` <button class="btn alt" onclick="doInstall()">${t("install")}</button>`:""}</div>
+ <div style="margin-top:8px"><button class="btn y" onclick="dlApk()">🤖 ${t("apkB")}</button>${DIP?` <button class="btn alt" onclick="doInstall()">${t("install")}</button>`:""}</div>
  <details style="margin-top:8px"><summary><b>${t("howT")}</b></summary>
  <p class="small">🤖 <b>Android:</b> ${t("hAnd")}</p><p class="small">🍎 <b>iPhone / iPad:</b> ${t("iosHint")}</p><p class="small">🪟 <b>Windows / Mac:</b> ${t("desk")}. ${t("hWin")}</p></details></div>`}
-Object.assign(T.ar,{apkB:"تحميل تطبيق أندرويد (APK)",howT:"طريقة التثبيت",hAnd:"حمّل الملف ثم افتحه. إذا طلب الجهاز، اسمح بالتثبيت من هذا المصدر. يفتح التطبيق دائماً بآخر نسخة.",hWin:"أو افتح الرابط في Chrome أو Edge واختر ⋮ ← تثبيت التطبيق."});
-Object.assign(T.en,{apkB:"Download Android app (APK)",howT:"How to install",hAnd:"Download the file and open it. If asked, allow installing from this source. The app always opens the latest version.",hWin:"Or open the link in Chrome or Edge and choose ⋮ then Install app."});
+Object.assign(T.ar,{apkB:"تحميل تطبيق أندرويد (APK)",howT:"طريقة التثبيت",hAnd:"حمّل الملف ثم افتحه. إذا طلب الجهاز، اسمح بالتثبيت من هذا المصدر. يفتح التطبيق دائماً بآخر نسخة. (النسخة الجديدة 1.2 تدعم الكاميرا والميكروفون. احذف النسخة القديمة قبل التثبيت.)",hWin:"أو افتح الرابط في Chrome أو Edge واختر ⋮ ← تثبيت التطبيق."});
+Object.assign(T.en,{apkB:"Download Android app (APK)",howT:"How to install",hAnd:"Download the file and open it. If asked, allow installing from this source. The app always opens the latest version. (New version 1.2 supports camera and mic. Uninstall the old version first.)",hWin:"Or open the link in Chrome or Edge and choose ⋮ then Install app."});
 const waNum=n=>{let d=String(n||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="971"+d.slice(1);return d};
 const APPURL="https://sherif-hassan-pm.github.io/tilmeez-academy/";
 const dlTab=()=>{const h=location.hash.slice(1);return ME&&TABS[ME.role]&&TABS[ME.role].some(x=>x[0]==h)?h:null};
@@ -461,15 +461,36 @@ function alrGo(k){ALR.open=false;drawBell();go(k)}
 setInterval(()=>{if(ME&&!document.hidden)loadAlerts()},120000);
 Object.assign(T.ar,{alerts:"التنبيهات",aMeet:"حصة اليوم",aAsg:"واجب لم يُسلَّم بعد",aGrade:"تسليمات بانتظار التصحيح",aReq:"طلبات حصص جديدة",aChat:"رسائل غير مقروءة",aNone:"لا توجد إجراءات معلّقة 🎉"});
 Object.assign(T.en,{alerts:"Alerts",aMeet:"Class today",aAsg:"Assignment not submitted yet",aGrade:"Submissions waiting for grading",aReq:"New class requests",aChat:"Unread messages",aNone:"Nothing pending 🎉"});
+function mediaGate(){return new Promise(res=>{const ar=L=="ar",wv=/; wv\)/.test(navigator.userAgent);
+ const S=ar?{ti:"الكاميرا والميكروفون",tx:"لحضور الحصة بالصوت والصورة، اسمح للتطبيق باستخدام الكاميرا والميكروفون عندما يظهر طلب الإذن.",ok:"✅ السماح بالكاميرا والميكروفون",skip:"الدخول بدون كاميرا/ميكروفون",cx:"إلغاء",chk:"جارٍ الطلب…",
+  den:"الإذن مرفوض. فعّل الكاميرا والميكروفون ثم اضغط «السماح» مرة أخرى.",
+  denH:wv?"في التطبيق: الإعدادات ← التطبيقات ← أكاديمية تلميذ ← الأذونات ← الكاميرا والميكروفون ← السماح. إذا لم يظهر خيار الكاميرا، حمّل النسخة الجديدة من التطبيق من الصفحة الرئيسية (ثبّتها بعد حذف القديمة).":"في المتصفح: اضغط أيقونة القفل بجوار عنوان الموقع ← الأذونات ← اسمح بالكاميرا والميكروفون ثم أعد المحاولة. على الآيفون: الإعدادات ← Safari ← الكاميرا والميكروفون ← اسمح.",
+  nf:"لم يتم العثور على كاميرا أو ميكروفون في الجهاز.",bu:"الكاميرا أو الميكروفون مستخدم في تطبيق آخر. أغلق التطبيقات الأخرى وحاول مجدداً.",ins:"المتصفح لا يدعم الكاميرا هنا. افتح التطبيق من Chrome أو Safari.",
+  camOff:"الكاميرا غير متاحة، سيتم الدخول بالصوت فقط."}:
+ {ti:"Camera and microphone",tx:"To join with voice and video, allow the app to use your camera and microphone when asked.",ok:"✅ Allow camera and microphone",skip:"Join without camera/mic",cx:"Cancel",chk:"Requesting…",
+  den:"Permission was denied. Turn on camera and microphone, then tap Allow again.",
+  denH:wv?"In the app: Settings > Apps > Tilmeez Academy > Permissions > Camera and Microphone > Allow. If there is no Camera option, download the new app version from the home page (uninstall the old one first).":"In the browser: tap the lock icon next to the address > Permissions > allow Camera and Microphone, then try again. iPhone: Settings > Safari > Camera and Microphone > Allow.",
+  nf:"No camera or microphone was found on this device.",bu:"The camera or microphone is used by another app. Close other apps and try again.",ins:"This browser does not support camera here. Open the app in Chrome or Safari.",
+  camOff:"Camera not available, joining with audio only."};
+ const o=document.createElement("div");o.id="mgate";o.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML=`<div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto;direction:${ar?"rtl":"ltr"}"><h3 style="margin:0 0 6px">🎥🎤 ${S.ti}</h3><p>${S.tx}</p><div id="mgm" style="margin:8px 0;color:#b91c1c;font-size:.9em"></div><div id="mgh" style="margin:6px 0;font-size:.85em;color:#475569"></div><button class="btn y" id="mg1" style="width:100%;margin:4px 0">${S.ok}</button><button class="btn" id="mg2" style="width:100%;margin:4px 0">${S.skip}</button><button class="btn" id="mg3" style="width:100%;margin:4px 0;background:#e2e8f0;color:#0f172a">${S.cx}</button></div>`;
+ document.body.appendChild(o);const $=i=>o.querySelector("#"+i),done=v=>{o.remove();res(v)};
+ const stop=s=>s&&s.getTracks().forEach(t=>t.stop());
+ $("mg2").onclick=()=>done({a:false,v:false});$("mg3").onclick=()=>done(null);
+ const msg=(e,h)=>{$("mgm").textContent=e||"";$("mgh").textContent=h||""};
+ $("mg1").onclick=async()=>{msg(S.chk,"");const md=navigator.mediaDevices;if(!md||!md.getUserMedia){msg(S.ins,"");return}
+  try{const s=await md.getUserMedia({audio:true,video:true});stop(s);return done({a:true,v:true})}catch(e1){
+   try{const s=await md.getUserMedia({audio:true});stop(s);msg(S.camOff,"");return setTimeout(()=>done({a:true,v:false}),1200)}catch(e2){
+    const n=(e2&&e2.name)||"";if(/NotAllowed|Permission|Security/i.test(n))msg(S.den,S.denH);else if(/NotFound|Overconstrained/i.test(n))msg(S.nf,"");else if(/NotReadable|Abort|Track/i.test(n))msg(S.bu,"");else msg(S.den,S.denH)}}}})}
 /* ===== Meetings, dashboard, credentials ===== */
 const JAAS="vpaas-magic-cookie-8879f04fff0f403296414a85a41c490c";
 let MEET=null;
 const loadJaas=()=>new Promise((ok,no)=>{if(window.JitsiMeetExternalAPI)return ok();const s=document.createElement("script");s.src="https://8x8.vc/"+JAAS+"/external_api.js";s.onload=ok;s.onerror=()=>no(new Error("meeting service unreachable"));document.head.appendChild(s)});
-async function joinMeet(id,title){if(MEET)return;try{const {data,error}=await sb.rpc("meeting_join",{p_session:id});if(error)throw new Error(/not open/.test(error.message)?t("notOpen"):error.message);
+async function joinMeet(id,title){if(MEET)return;try{const pm=await mediaGate();if(!pm)return;const {data,error}=await sb.rpc("meeting_join",{p_session:id});if(error)throw new Error(/not open/.test(error.message)?t("notOpen"):error.message);
  await loadJaas();const ov=document.createElement("div");ov.id="meetov";ov.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b1220;display:flex;flex-direction:column";
  ov.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#fff;background:#0f766e"><b>🎥 ${esc(title||"")}</b><button class="btn sm red" onclick="leaveMeet()">${t("leaveB")}</button></div><div id="meetbox" style="flex:1"></div>`;document.body.appendChild(ov);
  const api=new JitsiMeetExternalAPI("8x8.vc",{roomName:JAAS+"/"+data,parentNode:document.getElementById("meetbox"),width:"100%",height:"100%",lang:L=="ar"?"ar":"en",
-  userInfo:{displayName:nm(ME)},configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:true,startWithVideoMuted:false,disableDeepLinking:true,fileRecordingsEnabled:false,liveStreamingEnabled:false,localRecording:{disable:true},recordingService:{enabled:false}},
+  userInfo:{displayName:nm(ME)},configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!pm.a||ME.role=="student",startWithVideoMuted:!pm.v,disableDeepLinking:true,fileRecordingsEnabled:false,liveStreamingEnabled:false,localRecording:{disable:true},recordingService:{enabled:false}},
   interfaceConfigOverwrite:{TOOLBAR_BUTTONS:["microphone","camera","desktop","chat","raisehand","participants-pane","tileview","hangup","fullscreen","settings","select-background"]}});
  MEET={api,id};api.addListener("readyToClose",leaveMeet);api.addListener("videoConferenceLeft",leaveMeet)}catch(e){alert(e.message)}}
 async function leaveMeet(){if(!MEET)return;const m=MEET;MEET=null;try{m.api.dispose()}catch(e){}const o=document.getElementById("meetov");if(o)o.remove();try{await sb.rpc("meeting_leave",{p_session:m.id})}catch(e){}render()}
@@ -576,7 +597,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due);let stt="";if(st){stt=min
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${esc(x.due||"-")}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2026.12.10-8";
+const APPV="2026.12.10-9";
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
 let UPDING=false;
 async function checkUpdate(){if(UPDING)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPV)return;
