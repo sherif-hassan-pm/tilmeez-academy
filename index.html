@@ -670,7 +670,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due);let stt="";if(st){stt=min
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${esc(x.due||"-")}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2026.12.10-12";
+const APPV="2026.12.10-13";
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
 let UPDING=false;
 async function checkUpdate(){if(UPDING)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APPV)return;
