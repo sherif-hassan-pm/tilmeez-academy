@@ -144,6 +144,8 @@ details.qz{margin-top:12px}details.qz>summary{list-style:none;cursor:pointer;bac
 .asg-preview-desc{white-space:pre-wrap;margin:8px 0 14px}
 .asg-preview-q{margin:10px 0;padding:10px 12px;border:1px solid #dbe5ee;border-radius:12px;background:#f8fafc}
 .asg-preview-q ol{margin:4px 0 0;padding-inline-start:24px}
+.asg-preview-q li.ok{color:#0f766e;font-weight:700}
+.asg-preview-key{color:#0f766e;font-weight:600}
 .asg-preview-note{margin:0 0 10px;color:#475569;font-size:13px}
 .asg-preview-file{padding:8px 10px;border:1px solid #dbe5ee;border-radius:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0}
 </style><style>.ant-art{display:block;width:100%;height:100%}.stov .scn{height:clamp(240px,68vw,390px);max-width:760px;margin:auto}.stov .scn .ttl{bottom:0;padding:38px 14px 15px;background:linear-gradient(transparent,#132a1cea);font-size:24px}.stov .scn .btn{font-size:14px;padding:8px 13px}.strd .stpg{animation:fadeUp .28s both}.ant-actor{animation:antbob 1.05s alternate infinite ease-in-out}.ant-cloud{animation:antcloud 6s alternate infinite ease-in-out}.ant-crumb{animation:antcrumb 1.05s alternate infinite ease-in-out}.stc .ambient-art,.stc .ant-art{position:absolute;inset:0}.stc .ant-actor,.stc .ant-cloud,.stc .ant-crumb{animation:none}.ambient-rain{animation:antbob .6s infinite alternate}.st-no-motion *{animation:none!important;transition:none!important}.stbar .actor{display:none}@keyframes antbob{to{transform:translate(8px,-6px)}}@keyframes antcloud{to{transform:translateX(30px)}}@keyframes antcrumb{to{transform:translate(5px,-2px) rotate(4deg)}}@media(prefers-reduced-motion:reduce){.stov *, .confetto, .stc, .stc *{animation:none!important;transition:none!important}}</style></head><body>
@@ -781,14 +783,15 @@ const pgHead=(ic,k,n)=>`<div class="ph"><h2>${ic} ${t(k)}</h2><small>${n}</small
 const emptyBox=(ic,k)=>`<div class="empty"><span>${ic}</span>${t(k)}</div>`;
 const dueInfo=(d,instant,now=new Date(),role=ME?.role)=>{if(!d)return null;const z=AcademyTime.viewerZone(role),today=AcademyTime.day(now,z),on=instant?AcademyTime.day(instant,z):d;const n=Math.round((Date.parse(on+"T00:00:00Z")-Date.parse(today+"T00:00:00Z"))/864e5);if(instant&&now.getTime()>=Date.parse(instant))return {c:"late",x:"⏰ "+t("overdue")};if(isNaN(n))return null;return n<0?{c:"late",x:"⏰ "+t("overdue")}:n==0?{c:"soon",x:"⏰ "+t("dueToday")}:n==1?{c:"soon",x:"📅 "+t("dueTom")}:{c:n<=3?"soon":"gray",x:"📅 "+t("dueIn")+" "+n+" "+t("days")}};
 const ITEMS={};
-Object.assign(T.ar,{asgPreview:"معاينة الواجب",asgPreviewClose:"رجوع",asgPreviewNote:"للمراجعة فقط. لن يتم حفظ الواجب أو تعيينه من المعاينة.",asgPreviewUntitled:"واجب بدون عنوان",asgPreviewAttach:"ملف مرفق",asgPreviewDownload:"تحميل الملف",asgPreviewOpen:"فتح الملف"});
-Object.assign(T.en,{asgPreview:"Preview assignment",asgPreviewClose:"Back",asgPreviewNote:"For review only. Previewing does not save or assign this work.",asgPreviewUntitled:"Untitled assignment",asgPreviewAttach:"Attachment",asgPreviewDownload:"Download file",asgPreviewOpen:"Open file"});
+Object.assign(T.ar,{asgPreviewKey:"الإجابة الصحيحة معلَّمة بعلامة ✔",asgPreview:"معاينة الواجب",asgPreviewClose:"رجوع",asgPreviewNote:"للمراجعة فقط. لن يتم حفظ الواجب أو تعيينه من المعاينة.",asgPreviewUntitled:"واجب بدون عنوان",asgPreviewAttach:"ملف مرفق",asgPreviewDownload:"تحميل الملف",asgPreviewOpen:"فتح الملف"});
+Object.assign(T.en,{asgPreviewKey:"Correct answers are marked ✔",asgPreview:"Preview assignment",asgPreviewClose:"Back",asgPreviewNote:"For review only. Previewing does not save or assign this work.",asgPreviewUntitled:"Untitled assignment",asgPreviewAttach:"Attachment",asgPreviewDownload:"Download file",asgPreviewOpen:"Open file"});
 function asgPreviewButton(mode,x){
  if(x)ITEMS[x.id]=x;
  return `<button type="button" class="btn alt asg-preview-trigger" data-preview-mode="${mode}" data-preview-id="${esc(x?.id||"")}" onclick="showAsgPreview(this)">👁 ${t("asgPreview")}</button>`;
 }
 function dismissAsgPreview(){document.getElementById("asg-preview")?.close()}
-function showAsgPreview(trigger){
+async function asgKeyFor(id){if(!id)return null;try{const r=await sb.from("quiz_keys").select("answers").eq("assignment_id",id).maybeSingle();const a=r&&r.data&&r.data.answers;return Array.isArray(a)?a:null}catch(e){return null}}
+async function showAsgPreview(trigger){
  if(!ME||!(ME.role==="teacher"||ME.role==="admin")||tab!=="asg"||document.getElementById("asg-preview"))return;
  const {previewMode:mode,previewId:id}=trigger.dataset;
  if(!["draft","pick","edit","card"].includes(mode))return;
@@ -797,14 +800,17 @@ function showAsgPreview(trigger){
  const item=mode==="draft"?{title:val("at"),subj:val("as"),description:val("ad0"),quiz:GEN?.quiz}:mode==="edit"?{...x,title:val("eat"),subj:val("eas"),description:val("ead0")}:x;
  const file=mode==="draft"?document.getElementById("af")?.files[0]:null;
  const questions=Array.isArray(item.quiz)?item.quiz:[];
+ let key=null;
+ if(questions.length)key=mode==="draft"?(GEN&&Array.isArray(GEN.key)?GEN.key:null):await asgKeyFor(id);
+ const hasKey=Array.isArray(key)&&key.some((k,i)=>Number.isInteger(k)&&Array.isArray(questions[i]&&questions[i].options)&&k>=0&&k<questions[i].options.length);
  const dialog=document.createElement("dialog");dialog.id="asg-preview";dialog.className="asg-preview";dialog.setAttribute("aria-labelledby","asg-preview-label");
  dialog.innerHTML=`<div class="asg-preview-bar"><h2 id="asg-preview-label">${t("asgPreview")}</h2><button type="button" class="btn alt sm" autofocus data-preview-close>${t("asgPreviewClose")}</button></div>
- <div class="asg-preview-body"><p class="asg-preview-note">${t("asgPreviewNote")}</p>
+ <div class="asg-preview-body"><p class="asg-preview-note">${t("asgPreviewNote")}</p>${hasKey?`<p class="asg-preview-note asg-preview-key">✅ ${t("asgPreviewKey")}</p>`:""}
  <h3 class="asg-preview-title" dir="auto">${esc(item.title?.trim()||t("asgPreviewUntitled"))}</h3>
  <div class="asg-preview-meta"><span>${esc(t(item.subj))}</span><span>${t("maxm")}: ${settings.max_marks}</span><span>${t("due")}: ${asgWhen(settings,"teacher")}</span></div>
  ${item.description?`<p class="asg-preview-desc" dir="auto">${esc(item.description)}</p>`:""}
  ${file||item.file_path?`<div class="asg-preview-file"><span>${t("asgPreviewAttach")}${file?`: <bdi>${esc(file.name)}</bdi>`:""}</span>${file?`<a class="btn alt sm" data-preview-file>${t("asgPreviewDownload")}</a>`:`<button type="button" class="btn alt sm" data-preview-file>${t("asgPreviewOpen")}</button>`}</div>`:""}
- ${questions.map((q,i)=>`<div class="asg-preview-q"><b dir="auto">${i+1}. ${esc(q.q)}</b><ol type="A">${(Array.isArray(q.options)?q.options:[]).map(o=>`<li><bdi>${esc(o)}</bdi></li>`).join("")}</ol></div>`).join("")}</div>`;
+ ${questions.map((q,i)=>{const k=Array.isArray(key)&&Number.isInteger(key[i])?key[i]:-1;return `<div class="asg-preview-q"><b dir="auto">${i+1}. ${esc(q.q)}</b><ol type="A">${(Array.isArray(q.options)?q.options:[]).map((o,j)=>`<li${j===k?' class="ok"':""}><bdi>${esc(o)}</bdi>${j===k?" ✔":""}</li>`).join("")}</ol></div>`}).join("")}</div>`;
  let localUrl;
  const attachment=dialog.querySelector("[data-preview-file]");
  if(file){localUrl=URL.createObjectURL(file);attachment.href=localUrl;attachment.download=file.name}
@@ -860,7 +866,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due,x.due_at);let stt="";if(st
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${asgWhen(x,ME?.role)}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${ME&&ME.role!="student"?`<div class="ma">${asgPreviewButton("card",x)}</div>`:""}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2026.12.27-2";
+const APPV="2026.12.27-3";
 const appFoot=()=>`<div class="foot">${t("versionLbl")} <bdi>${APPV}</bdi> · <a href="#" onclick="hardRefresh();return false">${t("refreshLbl")}</a></div>`;
 async function hardRefresh(){try{const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(x=>x.unregister()))}catch(e){}try{const ks=await caches.keys();await Promise.all(ks.map(x=>caches.delete(x)))}catch(e){}location.replace(location.pathname+"?v="+Date.now())}
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
