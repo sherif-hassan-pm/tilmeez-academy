@@ -77,12 +77,14 @@ def parse(raw):
 def main():
     path = os.path.normpath(OUT)
     existing = {}
+    before = []
     if os.path.exists(path):
         try:
             with open(path, encoding="utf-8") as f:
-                for v in (json.load(f).get("videos") or []):
-                    if v.get("id"):
-                        existing[v["id"]] = v
+                before = json.load(f).get("videos") or []
+            for v in before:
+                if v.get("id"):
+                    existing[v["id"]] = v
         except Exception as exc:  # a broken file should not stop the refresh
             print("could not read existing videos.json:", exc, file=sys.stderr)
 
@@ -96,6 +98,12 @@ def main():
         merged[v["id"]] = v
 
     videos = sorted(merged.values(), key=lambda v: v.get("published") or "", reverse=True)
+
+    # Only rewrite when the list itself changes, so a quiet day makes no commit.
+    sig = lambda rows: sorted((v.get("id"), v.get("title"), v.get("subject")) for v in rows)
+    if sig(before) == sig(videos):
+        print("videos.json unchanged (%d videos)" % len(videos))
+        return
     data = {
         "updated": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "channel": {
