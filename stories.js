@@ -77,7 +77,7 @@ function stDraw(){const x=STCUR;if(!x)return;const pg=stPages(x),n=pg.length,i=S
   <button id="st-close" class="btn sm alt" style="position:absolute;top:10px;inset-inline-start:10px;z-index:2" onclick="stClose()">${t("stCls")}</button>
   <button class="btn sm y stlisten" onclick="stSpeak()">${t("stListen")}</button></div>
  ${walk}
- <div class="strd" dir="${dir}" lang="${x.lg}"><p id="st-speech-status" class="small" style="color:#f5ddb0" role="status"></p><button class="btn sm alt" aria-pressed="${!STMOTION}" onclick="stMotion(this)">${STMOTION?(L==="ar"?"أوقف الحركة":"Pause animation"):(L==="ar"?"شغّل الحركة":"Play animation")}</button><div class="stpg" aria-live="polite" style="${moral?"background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fbbf24":""}">
+ <div class="strd" dir="${dir}" lang="${x.lg}"><p id="st-speech-status" class="small" style="color:#f5ddb0" role="status"></p>${x.lg==="ar"?(()=>{const vs=stVoices("ar"),cur=stPickVoice("ar");if(!vs.length)return "";const sel=vs.length>1?`<div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 0 6px"><span class="small" style="color:#f5ddb0">${L==="ar"?"صوت القراءة":"Reading voice"}</span><select id="st-voice" aria-label="${L==="ar"?"صوت القراءة":"Reading voice"}" onchange="stVoiceChanged(this)" style="width:auto;min-width:190px;max-width:270px;margin:0;font-size:12px;padding:6px 8px;direction:ltr;text-align:left">${vs.map(v=>`<option value="${esc(v.voiceURI||v.name)}" ${cur&&(v.voiceURI||v.name)===(cur.voiceURI||cur.name)?"selected":""}>${esc(stVoiceLabel(v))}</option>`).join("")}</select></div>`:"",note=cur&&ST_DIALECT.test((cur.lang||"").toLowerCase())?(L==="ar"?"صوت الجهاز هذا بلهجة محلية. لتسمع فصحى، ثبّت صوتًا عربيًا فصيحًا (ar-SA) من إعدادات الجهاز.":"This device voice has a dialect accent. Install an MSA voice (ar-SA) in the device settings to hear فصحى."):"";return sel+`<p id="st-voice-note" class="small" style="color:#f5ddb0;margin:0 0 6px">${note}</p>`})():""}<button class="btn sm alt" aria-pressed="${!STMOTION}" onclick="stMotion(this)">${STMOTION?(L==="ar"?"أوقف الحركة":"Pause animation"):(L==="ar"?"شغّل الحركة":"Play animation")}</button><div class="stpg" aria-live="polite" style="${moral?"background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fbbf24":""}">
  ${moral?`<p style="text-align:center"><b>🌟 ${t("stMoral")}</b></p><p>${esc(x.m)}</p>`:`<p>${esc(pg[i])}</p>`}</div>
  ${last?`<div class="stmoral"><div style="font-size:34px">🎉</div><b>${t("stBravo")}</b><p class="small">${t("stKeep")}</p>
   ${(unread||ME?.role==="student"&&!stLocal(x.id)&&!asg.some(a=>stReadRow(a.id)))?`<button class="btn big y" onclick="stFinish()">${t("stFin")}</button>`:ME&&ME.role=="student"?`<span class="st ok">✅ ${t("stDone")}</span>`:""}</div>`:""}
@@ -86,10 +86,41 @@ function stDraw(){const x=STCUR;if(!x)return;const pg=stPages(x),n=pg.length,i=S
  ov.scrollTop=0}
 function stMotion(b){STMOTION=!STMOTION;document.getElementById("stov").classList.toggle("st-no-motion",!STMOTION);b.setAttribute("aria-pressed",String(!STMOTION));b.textContent=STMOTION?(L==="ar"?"أوقف الحركة":"Pause animation"):(L==="ar"?"شغّل الحركة":"Play animation");const art=document.querySelector("#stov .st-private-art");if(art&&STCUR){const key=(/^[ea]001$/.test(STCUR.id)?"ant":STCUR.sc)+":"+Math.min(STPG,4),u=(STMOTION?START:STSTILL).get(key);if(u)art.src=u}}
 function stGo(d){if(!STCUR)return;STPG=Math.max(0,Math.min(stPages(STCUR).length-1,STPG+d));stDraw();stSpeak(true);document.querySelector(d>0?'#stov button[onclick="stGo(1)"], #stov button[onclick="stFinish()"]':'#stov button[onclick="stGo(-1)"]')?.focus({preventScroll:true})}
+/* Reading voice: Modern Standard Arabic (فصحى) is required for Arabic stories.
+   Device voices are tagged by locale, so an ar-EG / ar-AE voice reads with a dialect
+   accent even when the text is fully vocalised MSA. We therefore rank the voices and
+   let the reader pick one; the choice is remembered. */
+const STVOICE={key:""};try{STVOICE.key=localStorage.stVoice||""}catch(e){}
+const ST_DIALECT=/^ar-(eg|ae|ma|dz|tn|lb|sy|jo|iq|kw|qa|bh|om|ye|sd|ly|ps|sa-)/;
+function stVoiceScore(v){
+ const l=(v.lang||"").toLowerCase();let n=0;
+ if(l==="ar-sa")n=100; else if(l==="ar"||l==="ar-001"||l==="ar-xa")n=95;
+ else if(l.startsWith("ar")&&!ST_DIALECT.test(l))n=80;
+ else if(l.startsWith("ar"))n=40;
+ if(v.localService)n+=5;
+ if(/maged|majed|naayf|zeina|hoda|sana/i.test(v.name||""))n+=3;
+ return n}
+function stVoices(lg){const all=window.speechSynthesis?.getVoices()||[];return all.filter(v=>(v.lang||"").toLowerCase().startsWith(lg))}
+function stPickVoice(lg){
+ const vs=stVoices(lg);if(!vs.length)return null;
+ if(STVOICE.key){const chosen=vs.find(v=>v.voiceURI===STVOICE.key||v.name===STVOICE.key);if(chosen)return chosen}
+ if(lg==="ar")return vs.slice().sort((a,b)=>stVoiceScore(b)-stVoiceScore(a))[0];
+ return vs.find(v=>v.localService)||vs[0]}
+if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",()=>{if(STCUR&&document.getElementById("stov"))stDraw()});
+function stVoiceLabel(v){const l=(v.lang||"").toLowerCase();if(!l.startsWith("ar"))return v.name;return (ST_DIALECT.test(l)?(L==="ar"?"لهجة محلية":"dialect")+" · ":"")+v.name+" ("+v.lang+")"}
+function stVoiceChanged(sel){
+ const v=stVoices("ar").find(x=>x.voiceURI===sel.value||x.name===sel.value);
+ STVOICE.key=v?(v.voiceURI||v.name):"";
+ try{localStorage.stVoice=STVOICE.key}catch(e){}
+ window.speechSynthesis?.cancel();
+ const note=document.getElementById("st-voice-note");
+ if(note){const dialect=v&&ST_DIALECT.test((v.lang||"").toLowerCase());
+  note.textContent=dialect?(L==="ar"?"صوت الجهاز هذا بلهجة محلية. لتسمع فصحى، ثبّت صوتًا عربيًا فصيحًا (ar-SA) من إعدادات الجهاز.":"This device voice has a dialect accent. Install an MSA voice (ar-SA) in the device settings to hear فصحى."):""}}
 function stSpeak(auto){const api=window.speechSynthesis;if(auto===true){api?.cancel();return}const x=STCUR;if(!x)return;
- const indicator=document.getElementById("st-speech-status"),voices=api?.getVoices()||[],voice=voices.find(v=>v.localService&&(v.lang.toLowerCase()===x.lg||v.lang.toLowerCase().startsWith(x.lg+"-")));
- if(!voice){if(indicator)indicator.textContent=L==="ar"?"لا يتوفر صوت محلي لهذه اللغة على هذا الجهاز.":"A local reading voice for this language is not available on this device.";return}
- api.cancel();const pg=stPages(x),sp=new SpeechSynthesisUtterance(pg[STPG]==="@@moral@@"?x.m:pg[STPG]);sp.voice=voice;sp.lang=voice.lang;sp.rate=.9;sp.onerror=()=>{if(indicator)indicator.textContent=L==="ar"?"تعذّر تشغيل الصوت.":"Could not play the reading voice."};if(indicator)indicator.textContent="";api.speak(sp)}
+ const indicator=document.getElementById("st-speech-status"),voice=stPickVoice(x.lg||"en");
+ if(!voice){if(indicator)indicator.textContent=L==="ar"?("لا يتوفر صوت لهذه اللغة على هذا الجهاز. ثبّت صوتًا عربيًا من إعدادات الجهاز ثم أعد المحاولة."):("No reading voice for this language is available on this device. Add one in the device settings and try again.");return}
+ api.cancel();const pg=stPages(x),sp=new SpeechSynthesisUtterance(pg[STPG]==="@@moral@@"?x.m:pg[STPG]);sp.voice=voice;
+ sp.lang=(x.lg==="ar")?"ar-SA":(voice.lang||x.lg);sp.rate=.9;sp.onerror=()=>{if(indicator)indicator.textContent=L==="ar"?"تعذّر تشغيل الصوت.":"Could not play the reading voice."};if(indicator)indicator.textContent="";api.speak(sp)}
 function stFinish(){const x=STCUR;if(ME?.role!=="student"||!x||STPG!==stPages(x).length-1)return;const ids=stMyAsg(x.id).filter(a=>!stReadRow(a.id)).map(a=>a.id);
  act(async()=>{if(ids.length){const rows=ids.map(task_id=>({task_id}));const {error}=await sb.from("reading_story_completions").upsert(rows,{onConflict:"task_id",ignoreDuplicates:true});if(error)throw error;STSUBS.push(...rows.map(r=>({...r,student_id:ME.id})))}stMarkLocal(x.id);stConfetti();stDraw()})}
 function stConfetti(){if(!STMOTION||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const em=["#fbbf24","#5eead4","#fdba74","#93c5fd"] ;for(let i=0;i<26;i++){const d=document.createElement("div");d.className="confetto";d.setAttribute("aria-hidden","true");d.style.background=em[i%em.length];d.style.left=(Math.random()*100)+"vw";d.style.animationDuration=(1.6+Math.random()*1.6)+"s";d.style.animationDelay=(Math.random()*.5)+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3600)}}
