@@ -30,6 +30,12 @@ h2{margin:18px 4px 6px;font-size:19px}h3{margin:4px 0 6px}
 .tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;background:#e2e8f0}
 .pending{background:#fde68a}.approved,.present{background:#bbf7d0}.declined,.absent{background:#fecaca}
 input,select,textarea{width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:12px;margin:4px 0 8px;background:#fff}
+input[type=radio],input[type=checkbox]{width:auto;min-width:0;padding:0;margin:0;border:0;border-radius:0;background:none;accent-color:var(--g);flex:none;vertical-align:middle}
+.qopt{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border:1.5px solid #dbe3ec;border-radius:12px;margin:7px 0;background:#fff;cursor:pointer;line-height:1.5}
+.qopt input[type=radio]{width:18px;height:18px;margin:2px 0 0;padding:0;border:0;accent-color:var(--g)}
+.qopt span{flex:1;min-width:0}
+.qopt:has(input:checked){border-color:var(--g);background:#f0fdfa}
+.qopt:active{background:#e6f4f1}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:var(--g)}
 .advov{position:fixed;inset:0;background:linear-gradient(180deg,#0b1f3a,#134e4a);z-index:60;overflow:auto;padding:14px;color:#fff;text-align:center}
 .advmap{display:flex;flex-direction:column-reverse;align-items:center;padding:16px 0}
@@ -523,7 +529,7 @@ async function vAsg(){if(ME.role!="student")STUS=await q(sb.from("profiles").sel
  if(!st)h+=asgCreateBlock();
  for(const x of arr.slice(0,60)){if(!st&&ED=="p"+x.id){h+=pickCard("a",x,subs.some(y=>y.assignment_id===x.id));continue}if(!st&&ED=="a"+x.id){h+=`<div class="card" style="border:2px solid #fbbf24"><h3>✏️ ${t("editIt")}</h3>${subjSel("eas",x.subj)}<input id="eat" value="${esc(x.title)}"><textarea id="ead0">${esc(x.description||"")}</textarea>${asgSettings("easetting",x)}${asgPreviewButton("edit",x)}<div class="asg-audience">${audPick("eaa",x.audience)}</div><button class="btn" onclick="saveAsg('${x.id}')">${t("save")}</button> ${edCancel()}</div>`;continue}const mine=subs.find(y=>y.assignment_id==x.id&&y.student_id==ME.id);
   h+=asgHead(x,mine,st);if(x.quiz&&x.kind=="contest"){const bd=await q(sb.rpc("quiz_board",{p_assignment:x.id}));if(bd.length)h+=`<div class="card" style="background:#fffbeb"><b>🏆 ${t("board")}</b>${bd.map((r,i)=>`<div>${i+1}. ${esc(r.name)} · ${r.marks}</div>`).join("")}</div>`}
-  if(st&&x.quiz&&!mine)h+=`<details class="qz"><summary>🧠 ${t("startQz")} (${x.quiz.length})</summary>`+x.quiz.map((z,i)=>`<div class="card"><b>${i+1}. ${esc(z.q)}</b>${z.options.map((op,j)=>`<label style="display:block;margin:4px 0"><input type="radio" name="q${x.id}_${i}" value="${j}"> ${esc(op)}</label>`).join("")}</div>`).join("")+`<button class="btn big" onclick="subQuiz('${x.id}',${x.quiz.length})">${t("qzSend")}</button></details>`;
+  if(st&&x.quiz&&!mine)h+=`<details class="qz"><summary>🧠 ${t("startQz")} (${x.quiz.length})</summary>`+x.quiz.map((z,i)=>`<div class="card"><b>${i+1}. ${esc(z.q)}</b>${z.options.map((op,j)=>`<label class="qopt"><input type="radio" name="q${x.id}_${i}" value="${j}"><span dir="auto">${esc(op)}</span></label>`).join("")}</div>`).join("")+`<button class="btn big" onclick="subQuiz('${x.id}',${x.quiz.length})">${t("qzSend")}</button></details>`;
   else if(st){if(!mine)h+=`<textarea id="an${x.id}" placeholder="${t("answer")}"></textarea>${fileIn("sf"+x.id)}<button class="btn sm" onclick="subAns('${x.id}')">${t("submit")}</button>`;
    else if(mine.marks==null)h+=`<p><span class="tag pending">${t("submitted")}</span></p><textarea id="an${x.id}">${esc(mine.answer)}</textarea>${fileBtn(mine.file_path,t("myFile"))}${fileIn("sf"+x.id)}<button class="btn sm alt" onclick="subAns('${x.id}')">${t("submit")}</button>`;
    else h+=`<p><span class="tag approved">${t("graded")}</span></p><div class="mark">${mine.marks} / ${x.max_marks}</div><div class="bar"><i style="width:${Math.round(100*mine.marks/x.max_marks)}%"></i></div>${mine.feedback?`<p>✉ ${esc(mine.feedback)}</p>`:""}<p><small>${esc(mine.answer)}</small></p>${fileBtn(mine.file_path,t("myFile"))}`}
@@ -976,7 +982,7 @@ const asgHead=(x,mine,st,nb)=>{const di=dueInfo(x.due,x.due_at);let stt="";if(st
  const dchip=di&&!(st&&mine)?`<span class="st ${di.c}">${di.x}</span>`:"";
  return `<div class="ac" data-t="${esc((x.title||"").toLowerCase())}" style="--c:${SCOL(x.subj)}"><div class="mh"><span class="mi">${ICON[x.subj]}</span><div><b class="mt">${esc(x.title)}</b><div class="mtags">${stt}${dchip}<span class="tag">${t(x.subj)}</span>${lvTag(x)}${x.kind&&x.kind!="assignment"?`<span class="st sub">${t(x.kind=="contest"?"ct":"qz")}</span>`:""}</div></div></div>
  <div class="meta"><span>📆 ${t("due")}: ${asgWhen(x,ME?.role)}</span><span>🎯 ${t("maxm")}: ${x.max_marks}</span><span>👤 ${esc(nm(x.p))}</span>${!st&&!x.lib&&x.audience?`<span>👥 ${x.audience.length}</span>`:""}</div>${!st&&x.lib?`<div class="ma">${libBtn("a",x).replace(/^<br>/,"")}</div>`:""}${x.description?`<div class="mbody" style="white-space:pre-wrap">${esc(x.description)}</div>`:""}${itemBtns(x,true)}${ME&&ME.role!="student"?`<div class="ma">${asgPreviewButton("card",x)}</div>`:""}${x.file_path?`<div class="ma">${fileBtn(x.file_path).replace('btn sm alt','btn big alt')}</div>`:""}`};
-const APPV="2027.01.01-1";
+const APPV="2027.01.01-2";
 const appFoot=()=>`<div class="foot">${t("versionLbl")} <bdi>${APPV}</bdi> · <a href="#" onclick="hardRefresh();return false">${t("refreshLbl")}</a></div>`;
 async function hardRefresh(){try{const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(x=>x.unregister()))}catch(e){}try{const ks=await caches.keys();await Promise.all(ks.map(x=>caches.delete(x)))}catch(e){}location.replace(location.pathname+"?v="+Date.now())}
 Object.assign(T.ar,{upd:"جارٍ تحديث التطبيق إلى أحدث إصدار…",updS:"لحظات فقط"});Object.assign(T.en,{upd:"Updating the app to the latest version…",updS:"Just a moment"});
