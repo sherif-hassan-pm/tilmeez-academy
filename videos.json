@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T07:46:25Z",
+ "updated": "2027-01-02T09:57:03Z",
  "channel": {
   "id": "UC-eCmDTHYZuKF1xj90VnQEg",
   "handle": "@TilmeezAcademy",
@@ -9,44 +9,72 @@
   {
    "id": "iG87kkzpSTk",
    "title": "النقل والمواصلات في الإمارات | Transport in the UAE",
-   "published": "2027-01-02T07:30:00+00:00",
+   "published": "2027-01-02T07:41:11+00:00",
    "subject": "so",
    "url": "https://www.youtube.com/watch?v=iG87kkzpSTk"
   },
   {
    "id": "UT7BevOOuXc",
    "title": "بر الوالدين | Kindness to Parents",
-   "published": "2027-01-02T07:30:00+00:00",
+   "published": "2027-01-02T07:39:01+00:00",
    "subject": "is",
    "url": "https://www.youtube.com/watch?v=UT7BevOOuXc"
   },
   {
    "id": "6iAY8gvKtGM",
    "title": "الكهرباء والدوائر البسيطة | Electricity and Simple Circuits",
-   "published": "2027-01-02T07:30:00+00:00",
+   "published": "2027-01-02T07:37:10+00:00",
    "subject": "sc",
    "url": "https://www.youtube.com/watch?v=6iAY8gvKtGM"
   },
   {
    "id": "GiEAyTHNEbs",
    "title": "فهم المقروء وقصة قصيرة | Reading Comprehension",
-   "published": "2027-01-02T07:30:00+00:00",
-   "subject": "ar",
+   "published": "2027-01-02T07:34:35+00:00",
+   "subject": "en",
    "url": "https://www.youtube.com/watch?v=GiEAyTHNEbs"
   },
   {
    "id": "zYpIrOtMsAU",
    "title": "الأعداد العشرية | Decimals",
-   "published": "2027-01-02T07:30:00+00:00",
+   "published": "2027-01-02T07:32:36+00:00",
    "subject": "ma",
    "url": "https://www.youtube.com/watch?v=zYpIrOtMsAU"
   },
   {
    "id": "sKOE84jTmA4",
    "title": "الفقرة الوصفية وعلامات الترقيم | Descriptive Paragraph and Punctuation",
-   "published": "2027-01-02T07:30:00+00:00",
+   "published": "2027-01-02T07:30:13+00:00",
    "subject": "ar",
    "url": "https://www.youtube.com/watch?v=sKOE84jTmA4"
+  },
+  {
+   "id": "vpaNTvhyUXc",
+   "title": "الأيام والشهور بالفرنسي | Les jours et les mois",
+   "published": "2027-01-01T19:59:29+00:00",
+   "subject": "fr",
+   "url": "https://www.youtube.com/watch?v=vpaNTvhyUXc"
+  },
+  {
+   "id": "AZUEsf8Yaa4",
+   "title": "خدمات المجتمع | Community Services",
+   "published": "2027-01-01T19:57:18+00:00",
+   "subject": "so",
+   "url": "https://www.youtube.com/watch?v=AZUEsf8Yaa4"
+  },
+  {
+   "id": "MTS6LoCqnVA",
+   "title": "الأمانة | Honesty and Trust",
+   "published": "2027-01-01T19:55:08+00:00",
+   "subject": "is",
+   "url": "https://www.youtube.com/watch?v=MTS6LoCqnVA"
+  },
+  {
+   "id": "M9Z70H_28iU",
+   "title": "التغذية والهضم | Nutrition and Digestion",
+   "published": "2027-01-01T19:51:55+00:00",
+   "subject": "sc",
+   "url": "https://www.youtube.com/watch?v=M9Z70H_28iU"
   },
   {
    "id": "0htaNAgQ1C8",
